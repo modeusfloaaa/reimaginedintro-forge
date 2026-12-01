@@ -1,8 +1,10 @@
 # Reimagined Intro – Forge 1.20.1 port (personal use)
 
 Plays an animated intro when the game starts and can show an animated loop behind the
-title screen. Unofficial port of [Reimagined Intro](https://github.com/lehoangtrieu-dev/reimagined-intro)
-by NoobTrieu (MIT license, see `LICENSE`). The intro clips belong to Mojang and the pack authors.
+title screen. Forge port by **modeusfloaaa**.
+
+**Credit:** based on [Reimagined Intro](https://github.com/lehoangtrieu-dev/reimagined-intro)
+by **NoobTrieu** (MIT license, see `LICENSE`, which keeps the original copyright notice). The intro clips belong to Mojang and the pack authors.
 Personal use only.
 
 ## Using it
