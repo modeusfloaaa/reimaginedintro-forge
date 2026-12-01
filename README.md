@@ -36,9 +36,9 @@ Frames at 1920x1080 play smoothest; 1440p works but uses more CPU.
 ## Differences from the original
 - Forge 1.20.1 instead of Fabric/NeoForge 1.21+.
 - No mixins, so it stays out of FancyMenu's and Drippy Loading Screen's way.
-  The loop replaces the spinning panorama only. To hide the vanilla Minecraft logo on top
-  of it, use FancyMenu's layout editor. If a FancyMenu layout sets its own background,
-  that background wins.
+  The loop replaces the spinning panorama and hides the vanilla logo and splash text
+  (the loop video has its own logo). A FancyMenu title-screen layout draws over it, so
+  disable that layout if you want the loop with the plain Minecraft buttons.
 - No online pack marketplace: packs are installed by dropping zips in the folder.
 
 ## Building
