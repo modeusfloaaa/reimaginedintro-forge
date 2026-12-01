@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -16,9 +17,9 @@ import org.slf4j.Logger;
 /**
  * Personal Forge 1.20.1 port of Reimagined Intro by NoobTrieu (MIT licensed).
  *
- * No mixins: the intro is shown the first time the game opens the title screen, and the
- * title-screen loop swaps the title screen's panorama renderer. That keeps it clear of
- * FancyMenu, Drippy Loading Screen and other mods that patch menus.
+ * No mixins: the intro is shown the first time the game opens the title screen, and while
+ * the loop is on, Minecraft's title screen is swapped for the mod's own (ReimaginedTitleScreen),
+ * so FancyMenu, Quark and other menu mods can't draw over the loop.
  */
 @Mod(ReimaginedIntroForge.MOD_ID)
 public class ReimaginedIntroForge {
@@ -43,26 +44,30 @@ public class ReimaginedIntroForge {
                 () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new IntroSettingsScreen(parent)));
         }
 
-        /** First time the title screen opens: show the intro in front of it. */
+        /**
+         * Whenever Minecraft opens its title screen: the first time, play the intro in front of
+         * it; and while the loop is on, show the mod's own title screen instead of Minecraft's.
+         */
         @SubscribeEvent
         public static void onScreenOpening(ScreenEvent.Opening event) {
-            if (startupHandled || !(event.getNewScreen() instanceof TitleScreen title)) {
+            if (!(event.getNewScreen() instanceof TitleScreen title)) {
                 return;
             }
-            startupHandled = true;
-            PackManager.reload();
-            IntroPack pack = PackManager.active();
-            if (IntroConfig.get().playOnStartup && pack.hasIntro()) {
-                LOGGER.info("[ReimaginedIntro] Playing intro '{}' before the title screen", pack.name());
-                event.setNewScreen(new IntroScreen(title, pack));
+            if (!startupHandled) {
+                startupHandled = true;
+                PackManager.reload();
+                IntroPack pack = PackManager.active();
+                Screen after = ReimaginedTitleScreen.wanted() ? new ReimaginedTitleScreen(true) : title;
+                if (IntroConfig.get().playOnStartup && pack.hasIntro()) {
+                    LOGGER.info("[ReimaginedIntro] Playing intro '{}' before the title screen", pack.name());
+                    event.setNewScreen(new IntroScreen(after, pack));
+                } else if (after != title) {
+                    event.setNewScreen(after);
+                }
+                return;
             }
-        }
-
-        /** Every time a title screen is set up: add or update the animated loop background. */
-        @SubscribeEvent
-        public static void onScreenInit(ScreenEvent.Init.Post event) {
-            if (event.getScreen() instanceof TitleScreen title) {
-                LoopPanorama.install(title);
+            if (ReimaginedTitleScreen.wanted()) {
+                event.setNewScreen(new ReimaginedTitleScreen(false));
             }
         }
 
@@ -76,14 +81,6 @@ public class ReimaginedIntroForge {
                 Minecraft.getInstance().getMusicManager().stopPlaying();
             } else {
                 IntroAudio.cleanupIfDone();
-            }
-        }
-
-        /** Title screen closed (world joined, Mods menu opened, ...): free the loop's frames. */
-        @SubscribeEvent
-        public static void onScreenClosing(ScreenEvent.Closing event) {
-            if (event.getScreen() instanceof TitleScreen) {
-                LoopPanorama.stopCurrent();
             }
         }
     }
