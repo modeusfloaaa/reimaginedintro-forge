@@ -47,6 +47,11 @@ public class ReimaginedTitleScreen extends Screen {
         this.frames = new FrameStreamer(pack, true, "loop_frame");
     }
 
+    /** Called by the intro shortly before it ends, so the first loop frame is ready in time. */
+    void prepareLoop() {
+        frames.prepare();
+    }
+
     /** True when the settings ask for this screen instead of Minecraft's title screen. */
     public static boolean wanted() {
         return IntroConfig.get().titleScreenLoop && PackManager.active().hasLoop();

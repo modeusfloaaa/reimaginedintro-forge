@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Streams a pack's JPG frames into one GPU texture. Adapted from Reimagined Intro's
@@ -38,6 +39,7 @@ final class FrameStreamer {
     private final Map<Long, NativeImage> ready = new ConcurrentHashMap<>();
     private final Set<Long> queued = ConcurrentHashMap.newKeySet();
     private ExecutorService decoder;
+    private Future<NativeImage> firstFrame;
     private DynamicTexture texture;
     private volatile long shownStep = -1L;
     private volatile boolean running = false;
@@ -65,7 +67,29 @@ final class FrameStreamer {
         return loop ? (int) (step % frameCount) : (int) Math.min(step, frameCount - 1L);
     }
 
-    /** Loads the first frame on the calling (render) thread and starts the background decoders. */
+    private ExecutorService ensureDecoder() {
+        if (decoder == null) {
+            decoder = Executors.newFixedThreadPool(2, r -> {
+                Thread t = new Thread(r, "ReimaginedIntro-FrameDecoder");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        return decoder;
+    }
+
+    /**
+     * Starts decoding the first frame in the background ahead of time, so {@link #start()}
+     * can show it instantly instead of freezing the game for a frame.
+     */
+    void prepare() {
+        if (running || firstFrame != null || frameCount <= 0) {
+            return;
+        }
+        firstFrame = ensureDecoder().submit(() -> decode(0L));
+    }
+
+    /** Shows the first frame (prepared in advance if possible) and starts the background decoders. */
     boolean start() {
         if (running) {
             return true;
@@ -73,7 +97,18 @@ final class FrameStreamer {
         if (frameCount <= 0) {
             return false;
         }
-        NativeImage first = decode(0L);
+        NativeImage first = null;
+        if (firstFrame != null) {
+            try {
+                first = firstFrame.get();
+            } catch (Exception e) {
+                first = null;
+            }
+            firstFrame = null;
+        }
+        if (first == null) {
+            first = decode(0L);
+        }
         if (first == null) {
             return false;
         }
@@ -84,11 +119,7 @@ final class FrameStreamer {
         uploadSmooth();
         shownStep = 0L;
         running = true;
-        decoder = Executors.newFixedThreadPool(2, r -> {
-            Thread t = new Thread(r, "ReimaginedIntro-FrameDecoder");
-            t.setDaemon(true);
-            return t;
-        });
+        ensureDecoder();
         prefetchFrom(1L);
         return true;
     }
@@ -119,6 +150,21 @@ final class FrameStreamer {
     /** Frees every decoded frame and the GPU texture. Safe to call more than once. Render thread only. */
     void stop() {
         running = false;
+        if (firstFrame != null) {
+            Future<NativeImage> f = firstFrame;
+            firstFrame = null;
+            if (f.isDone()) {
+                try {
+                    NativeImage img = f.get();
+                    if (img != null) {
+                        img.close();
+                    }
+                } catch (Exception ignored) {
+                }
+            } else {
+                f.cancel(true);
+            }
+        }
         if (decoder != null) {
             decoder.shutdownNow();
             decoder = null;
