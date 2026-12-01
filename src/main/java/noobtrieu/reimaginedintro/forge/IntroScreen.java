@@ -18,6 +18,8 @@ public class IntroScreen extends Screen {
     private final IntroPack pack;
     private final FrameStreamer frames;
     private long startMs = -1L;
+    private long pausedAtMs = -1L;
+    private long pausedTotalMs = 0L;
     private boolean finished = false;
 
     public IntroScreen(Screen next) {
@@ -39,6 +41,9 @@ public class IntroScreen extends Screen {
         if (minecraft.getOverlay() != null) {
             return; // Mojang / Drippy loading screen still showing
         }
+        if (!minecraft.isWindowActive()) {
+            return; // tabbed out: wait until the player comes back
+        }
         if (!frames.start()) {
             ReimaginedIntroForge.LOGGER.warn("[ReimaginedIntro] Pack '{}' has no playable intro, skipping", pack.name());
             finish();
@@ -49,6 +54,27 @@ public class IntroScreen extends Screen {
         startMs = Util.getMillis();
     }
 
+    /** Pauses the intro (picture and sound) while the game window is not focused. */
+    private void updatePause() {
+        if (startMs == -1L || finished || minecraft == null) {
+            return;
+        }
+        boolean active = minecraft.isWindowActive();
+        if (!active && pausedAtMs == -1L) {
+            pausedAtMs = Util.getMillis();
+            IntroAudio.pause();
+        } else if (active && pausedAtMs != -1L) {
+            pausedTotalMs += Util.getMillis() - pausedAtMs;
+            pausedAtMs = -1L;
+            IntroAudio.resume();
+        }
+    }
+
+    private long elapsedMs() {
+        long now = pausedAtMs != -1L ? pausedAtMs : Util.getMillis();
+        return now - startMs - pausedTotalMs;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, this.width, this.height, 0xFF000000);
@@ -56,8 +82,9 @@ public class IntroScreen extends Screen {
         if (startMs == -1L || finished) {
             return;
         }
+        updatePause();
 
-        long elapsed = Util.getMillis() - startMs;
+        long elapsed = elapsedMs();
         if (elapsed >= pack.introDurationMs()) {
             finish();
             return;
@@ -72,7 +99,7 @@ public class IntroScreen extends Screen {
         }
 
         if (elapsed > SKIP_PROMPT_AFTER_MS) {
-            Component prompt = Component.literal("ESC to skip");
+            Component prompt = Component.literal(pausedAtMs != -1L ? "Paused" : "ESC to skip");
             g.drawString(this.font, prompt, this.width - this.font.width(prompt) - 16, this.height - 20, 0x66FFFFFF, false);
         }
     }
@@ -99,6 +126,8 @@ public class IntroScreen extends Screen {
 
     @Override
     public void tick() {
+        // Ticks keep running when the window is unfocused (render may be throttled by Dynamic FPS).
+        updatePause();
         // Keep the menu music from starting on top of the intro sound.
         if (startMs != -1L && !finished && minecraft != null) {
             minecraft.getMusicManager().stopPlaying();
@@ -116,11 +145,8 @@ public class IntroScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (startMs != -1L) {
-            finish();
-            return true;
-        }
-        return false;
+        // Clicks don't skip: clicking back into the window after tabbing out would end the intro.
+        return true;
     }
 
     @Override

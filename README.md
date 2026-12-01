@@ -6,7 +6,7 @@ by NoobTrieu (MIT license, see `LICENSE`). The intro clips belong to Mojang and 
 Personal use only.
 
 ## Using it
-- The intro plays once at startup. **Esc**, **Space**, **Enter** or a **click** skips it.
+- The intro plays once at startup. **Esc**, **Space** or **Enter** skips it. It pauses while the game window is not focused.
 - Settings: **Mods → Reimagined Intro (Forge 1.20.1 port) → Config**
   - **Intro**: click to cycle through your installed packs
   - **Title screen loop**: animated background behind the main menu (only packs that have one)

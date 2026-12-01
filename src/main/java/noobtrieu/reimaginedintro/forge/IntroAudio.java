@@ -64,6 +64,24 @@ final class IntroAudio {
         }
     }
 
+    static void pause() {
+        try {
+            if (source != 0) {
+                AL10.alSourcePause(source);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void resume() {
+        try {
+            if (source != 0 && AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_PAUSED) {
+                AL10.alSourcePlay(source);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     static void stop() {
         try {
             if (source != 0) {
