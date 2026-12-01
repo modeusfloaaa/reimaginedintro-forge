@@ -67,7 +67,7 @@ public class ReimaginedIntroForge {
                 return;
             }
             if (ReimaginedTitleScreen.wanted()) {
-                event.setNewScreen(new ReimaginedTitleScreen(false));
+                event.setNewScreen(new ReimaginedTitleScreen(true)); // e.g. after leaving a world
             }
         }
 
