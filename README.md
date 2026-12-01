@@ -26,6 +26,10 @@ audio.ogg                  (optional: intro sound)
 ```
 
 Click **Reload packs** in the settings after adding one, or restart.
+
+Ready-made packs (scaled to 1080p) are in the `packs/` folder of this repo:
+`Minecraft_Dungeons_II.zip` and `Panorama_Animation.zip`. Copy them into
+`config/reimaginedintro/packs/`. They are not part of the jar.
 Frames at 1920x1080 play smoothest; 1440p works but uses more CPU.
 
 ## Differences from the original
