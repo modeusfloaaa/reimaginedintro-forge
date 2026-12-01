@@ -13,6 +13,7 @@ import org.lwjgl.glfw.GLFW;
 public class IntroScreen extends Screen {
     private static final long FADE_IN_MS = 400L;
     private static final long SKIP_PROMPT_AFTER_MS = 1500L;
+    private static final long PREPARE_LOOP_BEFORE_END_MS = 1500L;
 
     private final Screen next;
     private final IntroPack pack;
@@ -85,13 +86,21 @@ public class IntroScreen extends Screen {
         updatePause();
 
         long elapsed = elapsedMs();
-        if (elapsed >= pack.introDurationMs()) {
-            finish(false); // video done; the sound keeps playing over the title screen, like the original
-            return;
+
+        // Get the loop's first frame decoding in the background before the intro ends.
+        if (elapsed >= pack.introDurationMs() - PREPARE_LOOP_BEFORE_END_MS && next instanceof ReimaginedTitleScreen title) {
+            title.prepareLoop();
         }
 
-        frames.show(frames.stepAt(elapsed));
+        frames.show(frames.stepAt(Math.min(elapsed, pack.introDurationMs() - 1L)));
         drawCover(g, frames, this.width, this.height);
+
+        if (elapsed >= pack.introDurationMs()) {
+            // The last intro frame is already drawn for this frame, so there is no black flash
+            // when the menu takes over. The sound keeps playing, like the original.
+            finish(false);
+            return;
+        }
 
         if (elapsed < FADE_IN_MS) {
             int alpha = (int) ((1.0F - (float) elapsed / FADE_IN_MS) * 255.0F);
