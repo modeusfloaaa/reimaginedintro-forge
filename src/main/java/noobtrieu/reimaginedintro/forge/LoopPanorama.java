@@ -8,6 +8,9 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.LogoRenderer;
+import net.minecraft.client.gui.components.SplashRenderer;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PanoramaRenderer;
@@ -25,6 +28,9 @@ import java.lang.reflect.Modifier;
 final class LoopPanorama extends PanoramaRenderer {
     private static Field panoramaField;
     private static boolean fieldLookupFailed = false;
+    private static Field logoField;
+    private static Field splashField;
+    private static boolean brandingLookupDone = false;
     private static LoopPanorama current;
 
     private final String packId;
@@ -49,6 +55,7 @@ final class LoopPanorama extends PanoramaRenderer {
         if (field == null) {
             return;
         }
+        setBrandingHidden(screen, wanted);
         try {
             Object existing = field.get(screen);
             if (existing instanceof LoopPanorama loop) {
@@ -81,6 +88,58 @@ final class LoopPanorama extends PanoramaRenderer {
         if (current != null) {
             current.frames.stop();
             current = null;
+        }
+    }
+
+    /** Draws nothing: the loop video already shows its own Minecraft logo. */
+    private static final class HiddenLogo extends LogoRenderer {
+        HiddenLogo() {
+            super(false);
+        }
+
+        @Override
+        public void renderLogo(GuiGraphics g, int screenWidth, float alpha) {}
+
+        @Override
+        public void renderLogo(GuiGraphics g, int screenWidth, float alpha, int height) {}
+    }
+
+    /** Hides (or brings back) the vanilla Minecraft logo and the yellow splash text. */
+    private static void setBrandingHidden(TitleScreen screen, boolean hidden) {
+        if (!brandingLookupDone) {
+            brandingLookupDone = true;
+            for (Field f : TitleScreen.class.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) {
+                    continue;
+                }
+                try {
+                    if (f.getType() == LogoRenderer.class) {
+                        f.setAccessible(true);
+                        logoField = f;
+                    } else if (f.getType() == SplashRenderer.class) {
+                        f.setAccessible(true);
+                        splashField = f;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        try {
+            if (logoField != null) {
+                Object logo = logoField.get(screen);
+                if (hidden && !(logo instanceof HiddenLogo)) {
+                    logoField.set(screen, new HiddenLogo());
+                } else if (!hidden && logo instanceof HiddenLogo) {
+                    logoField.set(screen, new LogoRenderer(false));
+                }
+            }
+            // The title screen picks a new splash in init() when this is null, so clearing it
+            // after init hides it, and it comes back by itself once the loop is turned off.
+            if (splashField != null && hidden) {
+                splashField.set(screen, null);
+            }
+        } catch (Exception e) {
+            ReimaginedIntroForge.LOGGER.warn("[ReimaginedIntro] Could not hide the title screen logo", e);
         }
     }
 
