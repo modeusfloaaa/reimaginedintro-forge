@@ -1,0 +1,158 @@
+package noobtrieu.reimaginedintro.forge;
+
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Full-screen intro player. Adapted from Reimagined Intro's IntroScreen / IntroManager /
+ * IntroSoundController, trimmed to "play the chosen pack's intro, then open the next screen".
+ */
+public class IntroScreen extends Screen {
+    private static final long FADE_IN_MS = 400L;
+    private static final long SKIP_PROMPT_AFTER_MS = 1500L;
+
+    private final Screen next;
+    private final IntroPack pack;
+    private final FrameStreamer frames;
+    private long startMs = -1L;
+    private boolean finished = false;
+
+    public IntroScreen(Screen next) {
+        this(next, PackManager.active());
+    }
+
+    public IntroScreen(Screen next, IntroPack pack) {
+        super(Component.literal("Reimagined Intro"));
+        this.next = next;
+        this.pack = pack;
+        this.frames = new FrameStreamer(pack, false, "intro_frame");
+    }
+
+    /** Starts once the loading screen is gone, so the picture and sound line up. */
+    private void startIfReady() {
+        if (startMs != -1L || finished || minecraft == null) {
+            return;
+        }
+        if (minecraft.getOverlay() != null) {
+            return; // Mojang / Drippy loading screen still showing
+        }
+        if (!frames.start()) {
+            ReimaginedIntroForge.LOGGER.warn("[ReimaginedIntro] Pack '{}' has no playable intro, skipping", pack.name());
+            finish();
+            return;
+        }
+        minecraft.getMusicManager().stopPlaying();
+        IntroAudio.play(pack.audio());
+        startMs = Util.getMillis();
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        g.fill(0, 0, this.width, this.height, 0xFF000000);
+        startIfReady();
+        if (startMs == -1L || finished) {
+            return;
+        }
+
+        long elapsed = Util.getMillis() - startMs;
+        if (elapsed >= pack.introDurationMs()) {
+            finish();
+            return;
+        }
+
+        frames.show(frames.stepAt(elapsed));
+        drawCover(g, frames, this.width, this.height);
+
+        if (elapsed < FADE_IN_MS) {
+            int alpha = (int) ((1.0F - (float) elapsed / FADE_IN_MS) * 255.0F);
+            g.fill(0, 0, this.width, this.height, Math.max(0, Math.min(255, alpha)) << 24);
+        }
+
+        if (elapsed > SKIP_PROMPT_AFTER_MS) {
+            Component prompt = Component.literal("ESC to skip");
+            g.drawString(this.font, prompt, this.width - this.font.width(prompt) - 16, this.height - 20, 0x66FFFFFF, false);
+        }
+    }
+
+    /** Scales the video to cover the whole area (crops instead of showing black bars). */
+    static void drawCover(GuiGraphics g, FrameStreamer frames, int width, int height) {
+        int texW = frames.width();
+        int texH = frames.height();
+        float screenAspect = (float) width / (float) height;
+        float videoAspect = (float) texW / (float) texH;
+        int drawW;
+        int drawH;
+        if (screenAspect > videoAspect) {
+            drawW = width;
+            drawH = Math.round(width / videoAspect);
+        } else {
+            drawH = height;
+            drawW = Math.round(height * videoAspect);
+        }
+        int x = (width - drawW) / 2;
+        int y = (height - drawH) / 2;
+        g.blit(frames.textureId(), x, y, drawW, drawH, 0.0F, 0.0F, texW, texH, texW, texH);
+    }
+
+    @Override
+    public void tick() {
+        // Keep the menu music from starting on top of the intro sound.
+        if (startMs != -1L && !finished && minecraft != null) {
+            minecraft.getMusicManager().stopPlaying();
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_SPACE || keyCode == GLFW.GLFW_KEY_ENTER) {
+            finish();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (startMs != -1L) {
+            finish();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private void finish() {
+        if (finished) {
+            return;
+        }
+        finished = true;
+        cleanup();
+        if (minecraft != null) {
+            minecraft.setScreen(next);
+        }
+    }
+
+    private void cleanup() {
+        IntroAudio.stop();
+        frames.stop();
+    }
+
+    @Override
+    public void removed() {
+        // Covers something else replacing this screen mid-intro.
+        cleanup();
+        super.removed();
+    }
+}
