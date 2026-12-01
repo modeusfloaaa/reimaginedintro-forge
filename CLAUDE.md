@@ -17,7 +17,7 @@ Personal-use port of https://github.com/lehoangtrieu-dev/reimagined-intro (MIT) 
 - `IntroScreen` – plays the intro frames + audio, cover-fit, fades in from black, pauses while the
   window is unfocused, Esc/Space/Enter skip (clicks don't). On natural end the audio keeps playing.
 - `ReimaginedTitleScreen` – own main menu: loop video background + vanilla 1.20.1 button layout,
-  buttons fade in over 1 s after the intro. Hands back to vanilla TitleScreen if the loop is turned off.
+  buttons (and icon buttons) fade in with an ease-out over 1.2 s whenever the menu is opened fresh. Hands back to vanilla TitleScreen if the loop is turned off.
 - `FrameStreamer` – decodes JPG frames with stb_image on 2 background threads into one DynamicTexture
   (intro mode or looping mode, time measured in steps of 1/fps).
 - `IntroAudio` – decodes audio.ogg with stb_vorbis and plays it on one OpenAL source.

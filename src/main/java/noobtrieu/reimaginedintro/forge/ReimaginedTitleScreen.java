@@ -1,5 +1,6 @@
 package noobtrieu.reimaginedintro.forge;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.realmsclient.RealmsMainScreen;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,7 +31,7 @@ import net.minecraftforge.client.gui.ModListScreen;
  */
 public class ReimaginedTitleScreen extends Screen {
     private static final ResourceLocation ACCESSIBILITY_TEXTURE = new ResourceLocation("textures/gui/accessibility.png");
-    private static final long WIDGET_FADE_MS = 1000L;
+    private static final long WIDGET_FADE_MS = 1200L;
 
     private final boolean fadeIn;
     private final IntroPack pack;
@@ -87,7 +88,7 @@ public class ReimaginedTitleScreen extends Screen {
             .bounds(x + 102, y + 48, 98, 20).build());
         realms.active = minecraft.allowsRealms();
 
-        addRenderableWidget(new ImageButton(this.width / 2 - 124, y + 84, 20, 20, 0, 106, 20,
+        addRenderableWidget(new FadingImageButton(this.width / 2 - 124, y + 84, 20, 20, 0, 106, 20,
             AbstractWidget.WIDGETS_LOCATION, 256, 256,
             b -> minecraft.setScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager())),
             Component.translatable("narrator.button.language")));
@@ -99,7 +100,7 @@ public class ReimaginedTitleScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("menu.quit"), b -> minecraft.stop())
             .bounds(x + 102, y + 84, 98, 20).build());
 
-        addRenderableWidget(new ImageButton(this.width / 2 + 104, y + 84, 20, 20, 0, 0, 20,
+        addRenderableWidget(new FadingImageButton(this.width / 2 + 104, y + 84, 20, 20, 0, 0, 20,
             ACCESSIBILITY_TEXTURE, 32, 64,
             b -> minecraft.setScreen(new net.minecraft.client.gui.screens.AccessibilityOptionsScreen(this, minecraft.options)),
             Component.translatable("narrator.button.accessibility")));
@@ -127,10 +128,12 @@ public class ReimaginedTitleScreen extends Screen {
             IntroScreen.drawCover(g, frames, this.width, this.height);
         }
 
-        // Buttons fade in after the intro, like the original (without vanilla's 1 s dead delay).
+        // Buttons fade in (ease-out) each time the menu opens, like the original,
+        // without vanilla's 1 s dead delay. Coming back from a sub-menu doesn't fade again.
         float alpha = 1.0F;
         if (fadeIn) {
-            alpha = Mth.clamp((float) (Util.getMillis() - openedMs) / WIDGET_FADE_MS, 0.0F, 1.0F);
+            float t = Mth.clamp((float) (Util.getMillis() - openedMs) / WIDGET_FADE_MS, 0.0F, 1.0F);
+            alpha = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
         }
         for (GuiEventListener child : children()) {
             if (child instanceof AbstractWidget w) {
@@ -149,6 +152,22 @@ public class ReimaginedTitleScreen extends Screen {
             return false;
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** Vanilla's ImageButton ignores alpha, so the language/accessibility icons would pop in. */
+    private static final class FadingImageButton extends ImageButton {
+        FadingImageButton(int x, int y, int w, int h, int u, int v, int vHover, ResourceLocation tex,
+                          int texW, int texH, OnPress onPress, Component message) {
+            super(x, y, w, h, u, v, vHover, tex, texW, texH, onPress, message);
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            RenderSystem.enableBlend();
+            g.setColor(1.0F, 1.0F, 1.0F, this.alpha);
+            super.renderWidget(g, mouseX, mouseY, partialTick);
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
     }
 
     @Override
