@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -61,6 +63,19 @@ public class ReimaginedIntroForge {
         public static void onScreenInit(ScreenEvent.Init.Post event) {
             if (event.getScreen() instanceof TitleScreen title) {
                 LoopPanorama.install(title);
+            }
+        }
+
+        /** While the intro sound plays on, keep the menu music from starting over it. */
+        @SubscribeEvent
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.END) {
+                return;
+            }
+            if (IntroAudio.isActive()) {
+                Minecraft.getInstance().getMusicManager().stopPlaying();
+            } else {
+                IntroAudio.cleanupIfDone();
             }
         }
 

@@ -64,6 +64,26 @@ final class IntroAudio {
         }
     }
 
+    /** True while the intro sound is playing or paused. */
+    static boolean isActive() {
+        try {
+            if (source == 0) {
+                return false;
+            }
+            int state = AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE);
+            return state == AL10.AL_PLAYING || state == AL10.AL_PAUSED;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Frees the OpenAL source once the sound has played to the end. */
+    static void cleanupIfDone() {
+        if (source != 0 && !isActive()) {
+            stop();
+        }
+    }
+
     static void pause() {
         try {
             if (source != 0) {

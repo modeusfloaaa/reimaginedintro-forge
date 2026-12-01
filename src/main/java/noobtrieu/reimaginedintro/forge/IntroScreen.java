@@ -46,7 +46,7 @@ public class IntroScreen extends Screen {
         }
         if (!frames.start()) {
             ReimaginedIntroForge.LOGGER.warn("[ReimaginedIntro] Pack '{}' has no playable intro, skipping", pack.name());
-            finish();
+            finish(true);
             return;
         }
         minecraft.getMusicManager().stopPlaying();
@@ -86,7 +86,7 @@ public class IntroScreen extends Screen {
 
         long elapsed = elapsedMs();
         if (elapsed >= pack.introDurationMs()) {
-            finish();
+            finish(false); // video done; the sound keeps playing over the title screen, like the original
             return;
         }
 
@@ -137,7 +137,7 @@ public class IntroScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_SPACE || keyCode == GLFW.GLFW_KEY_ENTER) {
-            finish();
+            finish(true);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -159,26 +159,26 @@ public class IntroScreen extends Screen {
         return false;
     }
 
-    private void finish() {
+    private void finish(boolean skipped) {
         if (finished) {
             return;
         }
         finished = true;
-        cleanup();
+        if (skipped) {
+            IntroAudio.stop();
+        } else {
+            IntroAudio.resume(); // in case it ended while paused
+        }
+        frames.stop();
         if (minecraft != null) {
             minecraft.setScreen(next);
         }
     }
 
-    private void cleanup() {
-        IntroAudio.stop();
-        frames.stop();
-    }
-
     @Override
     public void removed() {
-        // Covers something else replacing this screen mid-intro.
-        cleanup();
+        // Frees the frames if something else replaces this screen. The sound is left alone.
+        frames.stop();
         super.removed();
     }
 }
