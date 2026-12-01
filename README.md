@@ -35,10 +35,10 @@ Frames at 1920x1080 play smoothest; 1440p works but uses more CPU.
 
 ## Differences from the original
 - Forge 1.20.1 instead of Fabric/NeoForge 1.21+.
-- No mixins, so it stays out of FancyMenu's and Drippy Loading Screen's way.
-  The loop replaces the spinning panorama and hides the vanilla logo and splash text
-  (the loop video has its own logo). A FancyMenu title-screen layout draws over it, so
-  disable that layout if you want the loop with the plain Minecraft buttons.
+- No mixins. While the title-screen loop is on, the mod shows its **own** main menu
+  (`ReimaginedTitleScreen`): the loop video fills the screen and the normal Minecraft buttons
+  fade in on top. FancyMenu layouts, Quark buttons and Forge branding don't appear on it.
+  Turn the loop off in the settings to get your modpack's normal title screen back.
 - No online pack marketplace: packs are installed by dropping zips in the folder.
 
 ## Building
