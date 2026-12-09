@@ -1,0 +1,35 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Task :compileJava
+/home/runner/work/reimaginedintro-forge/reimaginedintro-forge/src/main/java/noobtrieu/reimaginedintro/forge/ReimaginedTitleScreen.java:33: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation ACCESSIBILITY_TEXTURE = new ResourceLocation("textures/gui/accessibility.png");
+                                                                  ^
+/home/runner/work/reimaginedintro-forge/reimaginedintro-forge/src/main/java/noobtrieu/reimaginedintro/forge/FrameStreamer.java:53: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        this.textureId = new ResourceLocation(ReimaginedIntroForge.MOD_ID, textureName);
+                         ^
+/home/runner/work/reimaginedintro-forge/reimaginedintro-forge/src/main/java/noobtrieu/reimaginedintro/forge/ReimaginedIntroForge.java:43: warning: [removal] get() in ModLoadingContext has been deprecated and marked for removal
+            ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
+                             ^
+3 warnings
+
+> Task :processResources
+> Task :classes
+> Task :jar
+> Task :downloadMcpConfig
+> Task :extractSrg
+> Task :createMcpToSrg
+> Task :reobfJar
+> Task :jarJar SKIPPED
+> Task :reobfJarJar SKIPPED
+> Task :assemble
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796775047968.json
+
+BUILD SUCCESSFUL in 23s
+7 actionable tasks: 7 executed
